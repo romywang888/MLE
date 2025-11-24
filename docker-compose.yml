@@ -1,0 +1,104 @@
+version: '3.8'
+
+services:
+  # API Gateway - Main entry point
+  api-gateway:
+    build:
+      context: ./services/api-gateway
+      dockerfile: Dockerfile
+    container_name: api-gateway
+    ports:
+      - "8000:8000"
+    environment:
+      - USER_SERVICE_URL=http://user-service:8001
+      - COURSE_SERVICE_URL=http://course-service:8002
+      - BOOKING_SERVICE_URL=http://booking-service:8003
+      - CHATBOT_SERVICE_URL=http://chatbot-service:8004
+    depends_on:
+      - user-service
+      - course-service
+      - booking-service
+      - chatbot-service
+    networks:
+      - driver-training-network
+    restart: unless-stopped
+
+  # User Service - Authentication and user management
+  user-service:
+    build:
+      context: ./services/user-service
+      dockerfile: Dockerfile
+    container_name: user-service
+    ports:
+      - "8001:8001"
+    environment:
+      - SECRET_KEY=${SECRET_KEY:-your-secret-key-change-in-production}
+    networks:
+      - driver-training-network
+    restart: unless-stopped
+
+  # Course Service - Course and instructor management
+  course-service:
+    build:
+      context: ./services/course-service
+      dockerfile: Dockerfile
+    container_name: course-service
+    ports:
+      - "8002:8002"
+    networks:
+      - driver-training-network
+    restart: unless-stopped
+
+  # Booking Service - Booking and appointment management
+  booking-service:
+    build:
+      context: ./services/booking-service
+      dockerfile: Dockerfile
+    container_name: booking-service
+    ports:
+      - "8003:8003"
+    networks:
+      - driver-training-network
+    restart: unless-stopped
+
+  # Chatbot Service - AI-powered question answering
+  chatbot-service:
+    build:
+      context: ./services/chatbot-service
+      dockerfile: Dockerfile
+    container_name: chatbot-service
+    ports:
+      - "8004:8004"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+    networks:
+      - driver-training-network
+    restart: unless-stopped
+
+  # Frontend - Next.js web application
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - API_GATEWAY_URL=http://api-gateway:8000
+    depends_on:
+      - api-gateway
+    networks:
+      - driver-training-network
+    restart: unless-stopped
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+
+networks:
+  driver-training-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
